@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Berghain Bouncer AI Challenge</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        
+        .control-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .scenario-config, .simulation-controls {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 20px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .scenario-config h3, .simulation-controls h3 {
+            color: #4ecdc4;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+        
+        .config-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .config-row label {
+            color: #b0b0b0;
+        }
+        
+        .config-row input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            width: 80px;
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin: 5px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.3);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .stats-dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 20px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+        }
+        
+        .stat-card h4 {
+            color: #4ecdc4;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-detail {
+            font-size: 0.8rem;
+            color: #b0b0b0;
+        }
+        
+        .progress-bar {
+            background: rgba(255, 255, 255, 0.1);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        .log-container {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 2px 0;
+        }
+        
+        .log-entry.accept {
+            color: #4ecdc4;
+        }
+        
+        .log-entry.reject {
+            color: #ff6b6b;
+        }
+        
+        .log-entry.info {
+            color: #ffd93d;
+        }
+        
+        .log-entry.success {
+            color: #6bcf7f;
+            font-weight: bold;
+        }
+        
+        .log-entry.warning {
+            color: #ffb347;
+        }
+        
+        .constraint-status {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .constraint-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .constraint-item.satisfied {
+            border-left: 4px solid #4ecdc4;
+        }
+        
+        .constraint-item.unsatisfied {
+            border-left: 4px solid #ff6b6b;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .running {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎭 Berghain Bouncer AI Challenge</h1>
+            <p>Advanced Multi-Objective Optimization Under Uncertainty</p>
+        </div>
+        
+        <div class="control-panel">
+            <div class="scenario-config">
+                <h3>📊 Scenario Configuration</h3>
+                <div class="config-row">
+                    <label>Local Probability:</label>
+                    <input type="number" id="prob-local" value="0.5" min="0" max="1" step="0.01">
+                </div>
+                <div class="config-row">
+                    <label>Black Clothing Probability:</label>
+                    <input type="number" id="prob-black" value="0.9" min="0" max="1" step="0.01">
+                </div>
+                <div class="config-row">
+                    <label>Local ∩ Black Probability:</label>
+                    <input type="number" id="prob-both" value="0.4" min="0" max="1" step="0.01">
+                </div>
+                <div class="config-row">
+                    <label>Min Local %:</label>
+                    <input type="number" id="min-local" value="0.4" min="0" max="1" step="0.01">
+                </div>
+                <div class="config-row">
+                    <label>Min Black %:</label>
+                    <input type="number" id="min-black" value="0.8" min="0" max="1" step="0.01">
+                </div>
+            </div>
+            
+            <div class="simulation-controls">
+                <h3>🎮 Simulation Controls</h3>
+                <button class="btn" id="run-simulation">🚀 Run Full Simulation</button>
+                <button class="btn" id="step-simulation">⏯️ Step Through</button>
+                <button class="btn" id="reset-simulation">🔄 Reset</button>
+                <button class="btn" id="run-benchmark">📈 Run 100 Trials</button>
+                <div style="margin-top: 15px;">
+                    <label>Speed: </label>
+                    <input type="range" id="speed-slider" min="1" max="100" value="50" style="width: 100px;">
+                    <span id="speed-display">50ms</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="stats-dashboard">
+            <div class="stat-card">
+                <h4>Venue Capacity</h4>
+                <div class="stat-value" id="venue-capacity">0 / 1000</div>
+                <div class="stat-detail">People in venue</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="venue-progress"></div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <h4>Rejection Count</h4>
+                <div class="stat-value" id="rejection-count">0</div>
+                <div class="stat-detail">Budget: 20,000 max</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="rejection-progress"></div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <h4>Success Rate</h4>
+                <div class="stat-value" id="success-rate">0.0%</div>
+                <div class="stat-detail">Acceptance percentage</div>
+            </div>
+            
+            <div class="stat-card">
+                <h4>Algorithm Performance</h4>
+                <div class="stat-value" id="performance-score">0</div>
+                <div class="stat-detail">Lower rejections = better</div>
+            </div>
+        </div>
+        
+        <div class="constraint-status" id="constraint-status">
+            <!-- Constraint items will be populated here -->
+        </div>
+        
+        <div style="margin-top: 30px;">
+            <h3 style="color: #4ecdc4; margin-bottom: 15px;">📋 Real-time Decision Log</h3>
+            <div class="log-container" id="log-container">
+                <div class="log-entry info">🎭 Berghain Bouncer AI initialized. Ready to optimize under pressure!</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class BerghainBouncerAI {
+            constructor() {
+                this.reset();
+            }
+            
+            reset() {
+                // Game state
+                this.totalAccepted = 0;
+                this.totalRejected = 0;
+                this.acceptedByType = {};
+                this.targetCounts = {};
+                this.constraints = {};
+                this.probabilities = {};
+                this.isRunning = false;
+                this.gameComplete = false;
+                
+                // Constants
+                this.VENUE_CAPACITY = 1000;
+                this.MAX_REJECTIONS = 20000;
+                
+                this.initializePersonTypes();
+            }
+            
+            initializePersonTypes() {
+                // Person types: (is_local, is_black_clothing)
+                this.personTypes = [
+                    [true, true],   // Local + Black
+                    [true, false],  // Local + Non-black
+                    [false, true],  // Non-local + Black
+                    [false, false]  // Non-local + Non-black
+                ];
+                
+                // Initialize accepted counts for each type
+                this.personTypes.forEach(type => {
+                    const key = this.getTypeKey(type);
+                    this.acceptedByType[key] = 0;
+                });
+            }
+            
+            getTypeKey(personType) {
+                return `${personType[0] ? 'L' : 'nL'}_${personType[1] ? 'B' : 'nB'}`;
+            }
+            
+            configure(probLocal, probBlack, probBoth, minLocalPct, minBlackPct) {
+                this.probabilities = {
+                    local: probLocal,
+                    black: probBlack,
+                    both: probBoth
+                };
+                
+                this.constraints = {
+                    minLocal: Math.ceil(this.VENUE_CAPACITY * minLocalPct),
+                    minBlack: Math.ceil(this.VENUE_CAPACITY * minBlackPct)
+                };
+                
+                this.calculateTargetCounts();
+                this.log(`🎯 Configuration updated: Local≥${this.constraints.minLocal}, Black≥${this.constraints.minBlack}`, 'info');
+            }
+            
+            calculateTargetCounts() {
+                const N = this.VENUE_CAPACITY;
+                const minL = this.constraints.minLocal;
+                const minB = this.constraints.minBlack;
+                
+                // Calculate joint probabilities for each person type
+                const pLB = this.probabilities.both;
+                const pLnB = this.probabilities.local - this.probabilities.both;
+                const pnLB = this.probabilities.black - this.probabilities.both;
+                const pnLnB = 1 - this.probabilities.local - this.probabilities.black + this.probabilities.both;
+                
+                this.log(`📊 Population probabilities: L∩B=${pLB.toFixed(3)}, L∩¬B=${pLnB.toFixed(3)}, ¬L∩B=${pnLB.toFixed(3)}, ¬L∩¬B=${pnLnB.toFixed(3)}`, 'info');
+                
+                // Calculate minimum feasible counts
+                // We need: tLB + tLnB >= minL and tLB + tnLB >= minB
+                // Let's find the minimum configuration first
+                let minTLB, minTLnB, minTnLB;
+                
+                if (minL + minB <= N) {
+                    // Feasible - calculate minimum configuration
+                    minTLB = Math.max(0, minL + minB - N);
+                    minTLnB = Math.max(0, minL - minTLB);
+                    minTnLB = Math.max(0, minB - minTLB);
+                } else {
+                    this.log(`❌ Impossible constraints: minL(${minL}) + minB(${minB}) > N(${N})`, 'warning');
+                    return;
+                }
+                
+                const minTotal = minTLB + minTLnB + minTnLB;
+                const remaining = N - minTotal;
+                
+                // Distribute remaining slots proportionally to population probabilities
+                this.targetCounts = {
+                    'L_B': Math.round(minTLB + remaining * pLB),
+                    'L_nB': Math.round(minTLnB + remaining * pLnB),
+                    'nL_B': Math.round(minTnLB + remaining * pnLB),
+                    'nL_nB': Math.round(remaining * pnLnB)
+                };
+                
+                // Adjust for rounding errors
+                const totalTarget = Object.values(this.targetCounts).reduce((a, b) => a + b, 0);
+                if (totalTarget !== N) {
+                    this.targetCounts['L_B'] += N - totalTarget;
+                }
+                
+                this.log(`🎯 Target counts: ${Object.entries(this.targetCounts).map(([k, v]) => `${k}:${v}`).join(', ')}`, 'info');
+            }
+            
+            generatePerson() {
+                const rand1 = Math.random();
+                const rand2 = Math.random();
+                
+                // Generate correlated attributes using the joint distribution
+                let isLocal, isBlack;
+                
+                const pLB = this.probabilities.both;
+                const pLnB = this.probabilities.local - this.probabilities.both;
+                const pnLB = this.probabilities.black - this.probabilities.both;
+                
+                if (rand1 < pLB) {
+                    isLocal = true;
+                    isBlack = true;
+                } else if (rand1 < pLB + pLnB) {
+                    isLocal = true;
+                    isBlack = false;
+                } else if (rand1 < pLB + pLnB + pnLB) {
+                    isLocal = false;
+                    isBlack = true;
+                } else {
+                    isLocal = false;
+                    isBlack = false;
+                }
+                
+                return [isLocal, isBlack];
+            }
+            
+            shouldAcceptPerson(person) {
+                const [isLocal, isBlack] = person;
+                const typeKey = this.getTypeKey(person);
+                
+                // Game over checks
+                if (this.totalAccepted >= this.VENUE_CAPACITY) return false;
+                if (this.totalRejected >= this.MAX_REJECTIONS) return false;
+                
+                // Hard rejection checks - prevent irreversible failures
+                const remainingSlots = this.VENUE_CAPACITY - this.totalAccepted;
+                
+                // Check local constraint
+                const currentLocalCount = this.acceptedByType['L_B'] + this.acceptedByType['L_nB'];
+                if (!isLocal && currentLocalCount + (remainingSlots - 1) < this.constraints.minLocal) {
+                    return false;
+                }
+                
+                // Check black clothing constraint
+                const currentBlackCount = this.acceptedByType['L_B'] + this.acceptedByType['nL_B'];
+                if (!isBlack && currentBlackCount + (remainingSlots - 1) < this.constraints.minBlack) {
+                    return false;
+                }
+                
+                // Calculate priority score
+                const currentTypeCount = this.acceptedByType[typeKey];
+                const targetTypeCount = this.targetCounts[typeKey];
+                const priorityScore = (targetTypeCount - currentTypeCount) / Math.max(1, targetTypeCount);
+                
+                // Dynamic threshold based on game state
+                let threshold = -0.1; // Slight bias towards acceptance
+                
+                // Late game precision
+                if (this.totalAccepted > this.VENUE_CAPACITY * 0.95) {
+                    threshold = 0.2;
+                } else if (this.totalAccepted > this.VENUE_CAPACITY * 0.9) {
+                    threshold = 0.1;
+                }
+                
+                // Rejection budget pressure
+                if (this.totalRejected > 18000) {
+                    threshold = -0.5; // Desperate to fill venue
+                } else if (this.totalRejected > 15000) {
+                    threshold = -0.3; // More lenient
+                }
+                
+                return priorityScore >= threshold;
+            }
+            
+            processDecision(person) {
+                const shouldAccept = this.shouldAcceptPerson(person);
+                const typeKey = this.getTypeKey(person);
+                const [isLocal, isBlack] = person;
+                
+                if (shouldAccept) {
+                    this.acceptedByType[typeKey]++;
+                    this.totalAccepted++;
+                    this.log(`✅ ACCEPT: ${typeKey} (Total: ${this.totalAccepted})`, 'accept');
+                    return true;
+                } else {
+                    this.totalRejected++;
+                    this.log(`❌ REJECT: ${typeKey} (Rejected: ${this.totalRejected})`, 'reject');
+                    return false;
+                }
+            }
+            
+            checkConstraints() {
+                const localCount = this.acceptedByType['L_B'] + this.acceptedByType['L_nB'];
+                const blackCount = this.acceptedByType['L_B'] + this.acceptedByType['nL_B'];
+                
+                return {
+                    local: {
+                        current: localCount,
+                        required: this.constraints.minLocal,
+                        satisfied: localCount >= this.constraints.minLocal,
+                        percentage: (localCount / this.totalAccepted * 100).toFixed(1)
+                    },
+                    black: {
+                        current: blackCount,
+                        required: this.constraints.minBlack,
+                        satisfied: blackCount >= this.constraints.minBlack,
+                        percentage: (blackCount / this.totalAccepted * 100).toFixed(1)
+                    }
+                };
+            }
+            
+            isGameComplete() {
+                return this.totalAccepted >= this.VENUE_CAPACITY || this.totalRejected >= this.MAX_REJECTIONS;
+            }
+            
+            log(message, type = 'info') {
+                if (typeof document !== 'undefined') {
+                    const logContainer = document.getElementById('log-container');
+                    const logEntry = document.createElement('div');
+                    logEntry.className = `log-entry ${type}`;
+                    logEntry.textContent = `[${Date.now() % 100000}] ${message}`;
+                    logContainer.appendChild(logEntry);
+                    logContainer.scrollTop = logContainer.scrollHeight;
+                }
+            }
+        }
+        
+        // UI Controller
+        class BerghainUI {
+            constructor() {
+                this.ai = new BerghainBouncerAI();
+                this.setupEventListeners();
+                this.updateDisplay();
+            }
+            
+            setupEventListeners() {
+                document.getElementById('run-simulation').addEventListener('click', () => this.runFullSimulation());
+                document.getElementById('step-simulation').addEventListener('click', () => this.stepSimulation());
+                document.getElementById('reset-simulation').addEventListener('click', () => this.resetSimulation());
+                document.getElementById('run-benchmark').addEventListener('click', () => this.runBenchmark());
+                
+                // Speed control
+                document.getElementById('speed-slider').addEventListener('input', (e) => {
+                    document.getElementById('speed-display').textContent = `${e.target.value}ms`;
+                });
+            }
+            
+            async runFullSimulation() {
+                this.configureAI();
+                document.getElementById('run-simulation').disabled = true;
+                document.getElementById('run-simulation').classList.add('running');
+                
+                const speed = parseInt(document.getElementById('speed-slider').value);
+                
+                while (!this.ai.isGameComplete()) {
+                    const person = this.ai.generatePerson();
+                    this.ai.processDecision(person);
+                    this.updateDisplay();
+                    
+                    if (speed > 1) {
+                        await new Promise(resolve => setTimeout(resolve, speed));
+                    }
+                }
+                
+                this.finalizeSimulation();
+                document.getElementById('run-simulation').disabled = false;
+                document.getElementById('run-simulation').classList.remove('running');
+            }
+            
+            stepSimulation() {
+                this.configureAI();
+                if (!this.ai.isGameComplete()) {
+                    const person = this.ai.generatePerson();
+                    this.ai.processDecision(person);
+                    this.updateDisplay();
+                    
+                    if (this.ai.isGameComplete()) {
+                        this.finalizeSimulation();
+                    }
+                }
+            }
+            
+            resetSimulation() {
+                this.ai.reset();
+                this.updateDisplay();
+                document.getElementById('log-container').innerHTML = 
+                    '<div class="log-entry info">🎭 Berghain Bouncer AI reset. Ready for a new challenge!</div>';
+            }
+            
+            configureAI() {
+                const probLocal = parseFloat(document.getElementById('prob-local').value);
+                const probBlack = parseFloat(document.getElementById('prob-black').value);
+                const probBoth = parseFloat(document.getElementById('prob-both').value);
+                const minLocal = parseFloat(document.getElementById('min-local').value);
+                const minBlack = parseFloat(document.getElementById('min-black').value);
+                
+                this.ai.configure(probLocal, probBlack, probBoth, minLocal, minBlack);
+            }
+            
+            async runBenchmark() {
+                document.getElementById('run-benchmark').disabled = true;
+                document.getElementById('run-benchmark').classList.add('running');
+                
+                const results = [];
+                
+                for (let i = 0; i < 100; i++) {
+                    const testAI = new BerghainBouncerAI();
+                    testAI.configure(
+                        parseFloat(document.getElementById('prob-local').value),
+                        parseFloat(document.getElementById('prob-black').value),
+                        parseFloat(document.getElementById('prob-both').value),
+                        parseFloat(document.getElementById('min-local').value),
+                        parseFloat(document.getElementById('min-black').value)
+                    );
+                    
+                    while (!testAI.isGameComplete()) {
+                        const person = testAI.generatePerson();
+                        testAI.processDecision(person);
+                    }
+                    
+                    const constraints = testAI.checkConstraints();
+                    const success = testAI.totalAccepted >= 1000 && 
+                                  constraints.local.satisfied && 
+                                  constraints.black.satisfied;
+                    
+                    results.push({
+                        success: success,
+                        rejections: testAI.totalRejected,
+                        accepted: testAI.totalAccepted
+                    });
+                    
+                    if (i % 10 === 9) {
+                        this.ai.log(`📊 Benchmark progress: ${i + 1}/100 trials completed`, 'info');
+                    }
+                }
+                
+                const successRate = results.filter(r => r.success).length;
+                const avgRejections = results.reduce((a, r) => a + r.rejections, 0) / results.length;
+                const successfulRuns = results.filter(r => r.success);
+                const avgSuccessfulRejections = successfulRuns.length > 0 ? 
+                    successfulRuns.reduce((a, r) => a + r.rejections, 0) / successfulRuns.length : 0;
+                
+                this.ai.log(`🏆 BENCHMARK RESULTS:`, 'success');
+                this.ai.log(`   Success Rate: ${successRate}/100 (${successRate}%)`, 'success');
+                this.ai.log(`   Avg Rejections (All): ${avgRejections.toFixed(1)}`, 'success');
+                this.ai.log(`   Avg Rejections (Successful): ${avgSuccessfulRejections.toFixed(1)}`, 'success');
+                
+                document.getElementById('run-benchmark').disabled = false;
+                document.getElementById('run-benchmark').classList.remove('running');
+            }
+            
+            finalizeSimulation() {
+                const constraints = this.ai.checkConstraints();
+                const success = this.ai.totalAccepted >= 1000 && 
+                              constraints.local.satisfied && 
+                              constraints.black.satisfied;
+                
+                if (success) {
+                    this.ai.log(`🎉 SUCCESS! Venue filled with ${this.ai.totalRejected} rejections`, 'success');
+                } else {
+                    this.ai.log(`💔 FAILED: ${this.ai.totalAccepted < 1000 ? 'Venue not full' : 'Constraints not met'}`, 'warning');
+                }
+            }
+            
+            updateDisplay() {
+                // Update main stats
+                document.getElementById('venue-capacity').textContent = `${this.ai.totalAccepted} / 1000`;
+                document.getElementById('rejection-count').textContent = this.ai.totalRejected.toLocaleString();
+                
+                const successRate = this.ai.totalAccepted + this.ai.totalRejected > 0 ? 
+                    (this.ai.totalAccepted / (this.ai.totalAccepted + this.ai.totalRejected) * 100).toFixed(1) : 0;
+                document.getElementById('success-rate').textContent = `${successRate}%`;
+                
+                document.getElementById('performance-score').textContent = this.ai.totalRejected.toLocaleString();
+                
+                // Update progress bars
+                document.getElementById('venue-progress').style.width = `${(this.ai.totalAccepted / 1000) * 100}%`;
+                document.getElementById('rejection-progress').style.width = `${(this.ai.totalRejected / 20000) * 100}%`;
+                
+                // Update constraint status
+                this.updateConstraintStatus();
+            }
+            
+            updateConstraintStatus() {
+    const constraints = this.ai.checkConstraints();
+    const statusContainer = document.getElementById('constraint-status');
+    
+    statusContainer.innerHTML = `
+        <div class="constraint-item ${constraints.local.satisfied ? 'satisfied' : 'unsatisfied'}">
+            <strong>Local Residents</strong><br>
+            ${constraints.local.current} / ${constraints.local.required} required<br>
+            <small>${constraints.local.percentage}% of venue</small>
+        </div>
+        <div class="constraint-item ${constraints.black.satisfied ? 'satisfied' : 'unsatisfied'}">
+            <strong>Black Clothing</strong><br>
+            ${constraints.black.current} / ${constraints.black.required} required<br>
+            <small>${constraints.black.percentage}% of venue</small>
+        </div>
+        <div class="constraint-item">
+            <strong>Person Type Breakdown</strong><br>
+            L∩B: ${this.ai.acceptedByType['L_B'] || 0} | L∩¬B: ${this.ai.acceptedByType['L_nB'] || 0}<br>
+            ¬L∩B: ${this.ai.acceptedByType['nL_B'] || 0} | ¬L∩¬B: ${this.ai.acceptedByType['nL_nB'] || 0}
+        </div>
+        <div class="constraint-item">
+            <strong>Target vs Actual</strong><br>
+            ${Object.entries(this.ai.targetCounts || {}).map(([type, target]) => 
+                `${type}: ${this.ai.acceptedByType[type] || 0}/${target}`
+            ).join('<br>')}
+        </div>
+    `;
+}
+            }
+        }
+        
+        // Initialize the application when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            const app = new BerghainUI();
+            
+            // Set default scenario (classic Berghain challenge)
+            document.getElementById('prob-local').value = '0.5';
+            document.getElementById('prob-black').value = '0.9';
+            document.getElementById('prob-both').value = '0.4';
+            document.getElementById('min-local').value = '0.4';
+            document.getElementById('min-black').value = '0.8';
+            
+            console.log('🎭 Berghain Bouncer AI Challenge loaded and ready!');
+            console.log('Algorithm: Three-phase optimization with dynamic thresholding');
+            console.log('Objective: Minimize rejections while satisfying all constraints');
+        });
+        
+        // Additional utility functions for enhanced functionality
+        
+        // Export simulation results for analysis
+        function exportResults(results) {
+            const data = {
+                timestamp: new Date().toISOString(),
+                configuration: {
+                    probLocal: parseFloat(document.getElementById('prob-local').value),
+                    probBlack: parseFloat(document.getElementById('prob-black').value),
+                    probBoth: parseFloat(document.getElementById('prob-both').value),
+                    minLocal: parseFloat(document.getElementById('min-local').value),
+                    minBlack: parseFloat(document.getElementById('min-black').value)
+                },
+                results: results
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'berghain_ai_results.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        // Advanced analytics for performance optimization
+        function analyzePerformance(ai) {
+            const constraints = ai.checkConstraints();
+            const efficiency = ai.totalAccepted / (ai.totalAccepted + ai.totalRejected);
+            const constraintScore = (constraints.local.satisfied ? 1 : 0) + (constraints.black.satisfied ? 1 : 0);
+            
+            return {
+                efficiency: efficiency,
+                constraintsSatisfied: constraintScore,
+                totalScore: efficiency * constraintScore,
+                rejectionRate: ai.totalRejected / (ai.totalAccepted + ai.totalRejected),
+                venueUtilization: ai.totalAccepted / ai.VENUE_CAPACITY,
+                algorithmSuccess: ai.totalAccepted >= ai.VENUE_CAPACITY && constraintScore === 2
+            };
+        }
+        
+        // Dynamic difficulty adjustment for testing
+        function generateTestScenarios() {
+            return [
+                // Easy: Low constraints, balanced distribution
+                { probLocal: 0.6, probBlack: 0.8, probBoth: 0.5, minLocal: 0.3, minBlack: 0.6 },
+                
+                // Medium: Classic Berghain scenario
+                { probLocal: 0.5, probBlack: 0.9, probBoth: 0.4, minLocal: 0.4, minBlack: 0.8 },
+                
+                // Hard: High constraints, skewed distribution
+                { probLocal: 0.3, probBlack: 0.7, probBoth: 0.2, minLocal: 0.5, minBlack: 0.9 },
+                
+                // Extreme: Nearly impossible constraints
+                { probLocal: 0.2, probBlack: 0.6, probBoth: 0.1, minLocal: 0.6, minBlack: 0.95 },
+                
+                // Edge case: Perfect correlation
+                { probLocal: 0.5, probBlack: 0.5, probBoth: 0.5, minLocal: 0.5, minBlack: 0.5 }
+            ];
+        }
+        
+        // Performance monitoring and optimization suggestions
+        function getOptimizationSuggestions(ai) {
+            const suggestions = [];
+            const constraints = ai.checkConstraints();
+            
+            if (ai.totalRejected > 10000) {
+                suggestions.push("🔧 High rejection count detected. Consider more aggressive early acceptance.");
+            }
+            
+            if (!constraints.local.satisfied && ai.totalAccepted > 900) {
+                suggestions.push("🎯 Local constraint at risk. Prioritize local residents immediately.");
+            }
+            
+            if (!constraints.black.satisfied && ai.totalAccepted > 900) {
+                suggestions.push("👔 Black clothing constraint at risk. Reject non-black clothing.");
+            }
+            
+            if (ai.totalAccepted < 500 && ai.totalRejected > 5000) {
+                suggestions.push("⚡ Low acceptance rate early. Reduce threshold for faster filling.");
+            }
+            
+            return suggestions;
+        }
+        
+        // Real-time strategy adaptation
+        function adaptStrategy(ai) {
+            const phase = ai.totalAccepted < 300 ? 'early' : 
+                         ai.totalAccepted < 700 ? 'middle' : 'late';
+                         
+            const pressure = ai.totalRejected > 15000 ? 'high' : 
+                           ai.totalRejected > 8000 ? 'medium' : 'low';
+            
+            return {
+                phase: phase,
+                rejectionPressure: pressure,
+                recommendedThreshold: getRecommendedThreshold(phase, pressure),
+                strategy: getStrategyDescription(phase, pressure)
+            };
+        }
+        
+        function getRecommendedThreshold(phase, pressure) {
+            const thresholds = {
+                early: { low: -0.2, medium: -0.3, high: -0.5 },
+                middle: { low: -0.1, medium: -0.2, high: -0.4 },
+                late: { low: 0.1, medium: 0.0, high: -0.2 }
+            };
+            
+            return thresholds[phase][pressure];
+        }
+        
+        function getStrategyDescription(phase, pressure) {
+            const strategies = {
+                early: {
+                    low: "Balanced acceptance with slight bias toward target distribution",
+                    medium: "More lenient acceptance to build base quickly",
+                    high: "Aggressive acceptance to avoid rejection limit"
+                },
+                middle: {
+                    low: "Strategic selection focusing on constraint satisfaction",
+                    medium: "Balanced approach with constraint awareness",
+                    high: "Lenient acceptance while monitoring constraints"
+                },
+                late: {
+                    low: "Precise targeting to meet exact requirements",
+                    medium: "Constraint-focused with some flexibility",
+                    high: "Emergency filling mode - accept viable candidates"
+                }
+            };
+            
+            return strategies[phase][pressure];
+        }
